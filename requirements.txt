@@ -1,3 +1,4 @@
+
 fastapi
 uvicorn[standard]
 numpy
@@ -8,3 +9,19 @@ pydantic
 torch
 
 #python realtime_book_api.py
+=======
+Django==5.0.3
+gunicorn==21.2.0
+whitenoise==6.6.0
+easyocr==1.7.1
+Pillow==10.2.0
+requests==2.31.0
+deep-translator==1.11.4
+colorthief==0.2.1
+numpy
+torchaudio
+torchvision
+torch
+opencv-python-headless
+pytesseract
+

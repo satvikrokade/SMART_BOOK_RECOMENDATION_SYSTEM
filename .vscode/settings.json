@@ -1,0 +1,15 @@
+{
+    "python.defaultInterpreterPath": "d:\\AI book seller\\venv\\Scripts\\python.exe",
+    "python.analysis.extraPaths": [
+        "d:\\AI book seller",
+        "d:\\AI book seller\\venv\\Lib\\site-packages"
+    ],
+    "python.analysis.typeCheckingMode": "basic",
+    "python.analysis.useLibraryCodeForTypes": true,
+    "python.analysis.diagnosticSeverityOverrides": {
+        "reportMissingImports": "none",
+        "reportMissingModuleSource": "none",
+        "reportUnknownVariableType": "none",
+        "reportUnknownMemberType": "none"
+    }
+}

@@ -1,0 +1,72 @@
+{% extends 'base.html' %}
+
+{% block title %}Register - AI Books Scanner{% endblock %}
+
+{% block content %}
+<div class="flex justify-center items-center h-full pt-10 pb-10">
+    <div class="w-full max-w-lg bg-white rounded-2xl shadow-xl glassmorphism p-8 animate-fade-in">
+        <div class="text-center mb-6">
+            <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-yellow-100 mb-4">
+                <i class="fa-solid fa-user-plus text-3xl text-yellow-600"></i>
+            </div>
+            <h2 class="text-3xl font-extrabold text-gray-900">Create Account</h2>
+            <p class="text-gray-500 mt-2">Start scanning and selling AI books</p>
+        </div>
+
+        <form method="post" class="space-y-4">
+            {% csrf_token %}
+            {% for field in form %}
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">{{ field.label }}</label>
+                {{ field }}
+                {% if field.errors %}
+                <p class="text-red-500 text-xs mt-1">{{ field.errors|striptags }}</p>
+                {% endif %}
+                {% if field.help_text %}
+                <p class="text-gray-400 text-xs mt-1">{{ field.help_text }}</p>
+                {% endif %}
+            </div>
+            {% endfor %}
+            
+            <button type="submit" class="w-full flex justify-center py-3 px-4 border border-transparent rounded-lg shadow-md text-white bg-indigo-600 hover:bg-indigo-700 font-bold focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition duration-300 transform hover:-translate-y-1 mt-6">
+                Register
+            </button>
+        </form>
+
+        <p class="mt-8 text-center text-sm text-gray-600">
+            Already have an account? 
+            <a href="{% url 'login' %}" class="font-medium text-indigo-600 hover:text-indigo-500 hover:underline transition duration-300">Sign in</a>
+        </p>
+    </div>
+</div>
+
+<style>
+    /* Styling Django Form Inputs */
+    input {
+        width: 100%;
+        padding: 0.75rem;
+        border: 1px solid #d1d5db;
+        border-radius: 0.5rem;
+        font-size: 0.875rem;
+        transition: all 0.2s;
+    }
+    input:focus {
+        border-color: #6366f1;
+        outline: none;
+        box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2);
+    }
+    .helptext {
+        color: #9ca3af;
+        font-size: 0.75rem;
+        margin-top: 0.25rem;
+        display: block;
+    }
+    ul.errorlist {
+        color: #ef4444;
+        font-size: 0.75rem;
+        margin-top: 0.25rem;
+        list-style-type: none;
+        padding-left: 0;
+    }
+</style>
+{% endblock %}

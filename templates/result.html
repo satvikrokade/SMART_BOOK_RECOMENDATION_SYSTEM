@@ -1,0 +1,317 @@
+{% extends 'base.html' %}
+
+{% block title %}Verify Details - AI Books Scanner{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto py-8 animate-fade-in">
+
+    {# ── OCR Status Banner ─────────────────────────────────────────────────── #}
+    {% if ocr_ui %}
+    <div id="ocr-status-banner"
+         class="mb-6 rounded-2xl shadow-lg overflow-hidden border
+                {% if ocr_ui.ocr_level == 'success' %}border-emerald-200 bg-emerald-50
+                {% elif ocr_ui.ocr_level == 'warning' %}border-amber-200 bg-amber-50
+                {% elif ocr_ui.ocr_level == 'info' %}border-blue-200 bg-blue-50
+                {% else %}border-red-200 bg-red-50{% endif %}">
+
+        <div class="flex items-start gap-4 p-5">
+            {# Icon #}
+            <div class="flex-shrink-0 w-10 h-10 rounded-full flex items-center justify-center
+                        {% if ocr_ui.ocr_level == 'success' %}bg-emerald-100
+                        {% elif ocr_ui.ocr_level == 'warning' %}bg-amber-100
+                        {% elif ocr_ui.ocr_level == 'info' %}bg-blue-100
+                        {% else %}bg-red-100{% endif %}">
+                <i class="fa-solid {{ ocr_ui.ocr_icon }} text-lg
+                          {% if ocr_ui.ocr_level == 'success' %}text-emerald-600
+                          {% elif ocr_ui.ocr_level == 'warning' %}text-amber-600
+                          {% elif ocr_ui.ocr_level == 'info' %}text-blue-600
+                          {% else %}text-red-600{% endif %}"></i>
+            </div>
+
+            {# Content #}
+            <div class="flex-1 min-w-0">
+                <div class="flex items-center justify-between gap-3">
+                    <h3 class="font-bold text-base
+                               {% if ocr_ui.ocr_level == 'success' %}text-emerald-800
+                               {% elif ocr_ui.ocr_level == 'warning' %}text-amber-800
+                               {% elif ocr_ui.ocr_level == 'info' %}text-blue-800
+                               {% else %}text-red-800{% endif %}">
+                        {{ ocr_ui.ocr_title }}
+                    </h3>
+                    {# Confidence Badge #}
+                    {% if ocr_ui.ocr_confidence > 0 %}
+                    <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full flex-shrink-0
+                                 {% if ocr_ui.ocr_level == 'success' %}bg-emerald-100 text-emerald-700
+                                 {% elif ocr_ui.ocr_level == 'warning' %}bg-amber-100 text-amber-700
+                                 {% elif ocr_ui.ocr_level == 'info' %}bg-blue-100 text-blue-700
+                                 {% else %}bg-red-100 text-red-700{% endif %}">
+                        {{ ocr_ui.ocr_confidence }}% confidence
+                    </span>
+                    {% endif %}
+                </div>
+                <p class="mt-1 text-sm
+                          {% if ocr_ui.ocr_level == 'success' %}text-emerald-700
+                          {% elif ocr_ui.ocr_level == 'warning' %}text-amber-700
+                          {% elif ocr_ui.ocr_level == 'info' %}text-blue-700
+                          {% else %}text-red-700{% endif %}">
+                    {{ ocr_ui.ocr_detail }}
+                </p>
+
+                {# Tips (only for warning / danger) #}
+                {% if ocr_ui.ocr_tips %}
+                <details class="mt-3">
+                    <summary class="cursor-pointer text-xs font-semibold
+                                    {% if ocr_ui.ocr_level == 'warning' %}text-amber-700
+                                    {% elif ocr_ui.ocr_level == 'info' %}text-blue-700
+                                    {% else %}text-red-700{% endif %}
+                                    hover:underline select-none">
+                        <i class="fa-solid fa-lightbulb mr-1"></i> Tips to improve results
+                    </summary>
+                    <ul class="mt-2 ml-4 space-y-1 list-disc text-xs
+                               {% if ocr_ui.ocr_level == 'warning' %}text-amber-700
+                               {% elif ocr_ui.ocr_level == 'info' %}text-blue-700
+                               {% else %}text-red-700{% endif %}">
+                        {% for tip in ocr_ui.ocr_tips %}
+                        <li>{{ tip }}</li>
+                        {% endfor %}
+                    </ul>
+                </details>
+                {% endif %}
+            </div>
+
+            {# Dismiss button #}
+            <button onclick="document.getElementById('ocr-status-banner').remove()"
+                    class="flex-shrink-0 p-1 rounded-lg opacity-60 hover:opacity-100 transition"
+                    aria-label="Dismiss">
+                <i class="fa-solid fa-xmark text-sm
+                          {% if ocr_ui.ocr_level == 'success' %}text-emerald-600
+                          {% elif ocr_ui.ocr_level == 'warning' %}text-amber-600
+                          {% elif ocr_ui.ocr_level == 'info' %}text-blue-600
+                          {% else %}text-red-600{% endif %}"></i>
+            </button>
+        </div>
+
+        {# Confidence progress bar for non-success statuses #}
+        {% if ocr_ui.ocr_confidence > 0 and ocr_ui.ocr_level != 'success' %}
+        <div class="h-1 w-full {% if ocr_ui.ocr_level == 'warning' %}bg-amber-100{% elif ocr_ui.ocr_level == 'info' %}bg-blue-100{% else %}bg-red-100{% endif %}">
+            <div id="ocr-conf-bar" class="h-1 transition-all duration-700 {% if ocr_ui.ocr_level == 'warning' %}bg-amber-400{% elif ocr_ui.ocr_level == 'info' %}bg-blue-400{% else %}bg-red-400{% endif %}" data-width="{{ ocr_ui.ocr_confidence }}"></div>
+        </div>
+        <script>
+            (function () {
+                var bar = document.getElementById('ocr-conf-bar');
+                if (bar) { bar.style.width = bar.getAttribute('data-width') + '%'; }
+            })();
+        </script>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    {# ── Main Card ─────────────────────────────────────────────────────────── #}
+    <div class="bg-white rounded-2xl shadow-xl glassmorphism overflow-hidden flex flex-col md:flex-row">
+
+        {# ── Image Preview ─────────────────────────────────────────────────── #}
+        <div class="w-full md:w-5/12 bg-gray-50 p-6 flex flex-col justify-center items-center border-b md:border-b-0 md:border-r border-gray-200">
+            <h3 class="text-lg font-bold text-gray-700 mb-4 text-center">Scanned Cover</h3>
+            <div class="relative w-full aspect-[3/4] rounded-lg shadow-inner overflow-hidden border border-gray-300 bg-gray-200">
+                {% if request.session.temp_image %}
+                    <img src="/media/{{ request.session.temp_image }}"
+                         class="object-cover w-full h-full"
+                         alt="Book Cover">
+                {% else %}
+                    <div class="flex flex-col items-center justify-center h-full text-gray-400">
+                        <i class="fa-solid fa-barcode text-5xl mb-2"></i>
+                        <span>Barcode Scan (No Image)</span>
+                    </div>
+                {% endif %}
+            </div>
+
+            {# Raw OCR text toggle #}
+            {% if data.raw_text %}
+            <div class="mt-6 w-full">
+                <button type="button"
+                        onclick="document.getElementById('rawText').classList.toggle('hidden')"
+                        class="w-full text-sm font-medium text-indigo-600 hover:text-indigo-800 transition">
+                    <i class="fa-solid fa-eye"></i> View Raw OCR Text
+                </button>
+                <div id="rawText"
+                     class="hidden mt-2 p-3 bg-gray-100 rounded text-xs text-gray-600 max-h-32 overflow-y-auto font-mono whitespace-pre-wrap">
+                    {{ data.raw_text }}
+                </div>
+            </div>
+            {% endif %}
+
+            {# Rescan hint when no text was found #}
+            {% if data.ocr_status == 'NO_TEXT_DETECTED' %}
+            <div class="mt-4 w-full p-3 bg-red-50 border border-red-200 rounded-lg text-center">
+                <p class="text-xs font-semibold text-red-700 mb-1">
+                    <i class="fa-solid fa-rotate-right mr-1"></i> Try Again?
+                </p>
+                <a href="{% url 'upload_book' %}"
+                   class="text-xs text-red-600 underline hover:text-red-800 transition">
+                    Retake photo / Scan barcode
+                </a>
+            </div>
+            {% endif %}
+        </div>
+
+        {# ── Form ──────────────────────────────────────────────────────────── #}
+        <div class="w-full md:w-7/12 p-8">
+            <div class="mb-6 flex items-center">
+                <div class="w-10 h-10 rounded-full bg-green-100 flex items-center justify-center mr-3">
+                    <i class="fa-solid fa-wand-magic-sparkles text-green-600"></i>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h2 class="text-2xl font-bold text-gray-900">AI Extracted Details</h2>
+                        <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-bold uppercase tracking-wider
+                                    {% if data.source == 'Google Books' %}bg-blue-100 text-blue-800
+                                    {% elif data.source == 'Open Library' %}bg-yellow-100 text-yellow-800
+                                    {% elif data.source == 'OCR Fallback' %}bg-purple-100 text-purple-800
+                                    {% else %}bg-gray-100 text-gray-800{% endif %}">
+                            <i class="fa-solid fa-server mr-1"></i> {{ data.source }}
+                        </span>
+                    </div>
+                    <p class="text-sm text-gray-500">{{ data.message|default:"Please verify and edit the details before saving." }}</p>
+                </div>
+            </div>
+
+            <form method="post" action="{% url 'edit_save_book' %}" class="space-y-5">
+                {% csrf_token %}
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">
+                        Book Title <span class="text-red-500">*</span>
+                    </label>
+                    <input id="field-title"
+                           type="text"
+                           name="title"
+                           value="{{ data.title }}"
+                           required
+                           placeholder="Enter book title"
+                           class="w-full mt-1 border-gray-300 rounded-lg shadow-sm focus:border-indigo-500 focus:ring-indigo-500 p-2 border">
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Author Name</label>
+                    <input id="field-author"
+                           type="text"
+                           name="author"
+                           value="{{ data.author }}"
+                           placeholder="Enter author name"
+                           class="w-full mt-1 border-gray-300 rounded-lg shadow-sm focus:border-indigo-500 focus:ring-indigo-500 p-2 border">
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Price</label>
+                        <div class="relative">
+                            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                <span class="text-gray-500 sm:text-sm"><i class="fa-solid fa-tag"></i></span>
+                            </div>
+                            <input id="field-price"
+                                   type="text"
+                                   name="price"
+                                   value="{{ data.price }}"
+                                   class="w-full pl-8 mt-1 border-gray-300 rounded-lg shadow-sm focus:border-indigo-500 focus:ring-indigo-500 p-2 border"
+                                   placeholder="e.g. ₹500">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Category</label>
+                        <input id="field-category"
+                               type="text"
+                               name="category"
+                               value="{{ data.category }}"
+                               class="w-full mt-1 border-gray-300 rounded-lg shadow-sm focus:border-indigo-500 focus:ring-indigo-500 p-2 border">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Domain Classification</label>
+                    <input id="field-domain"
+                           type="text"
+                           name="domain"
+                           value="{{ data.domain }}"
+                           class="w-full mt-1 border-gray-300 rounded-lg shadow-sm focus:border-indigo-500 focus:ring-indigo-500 p-2 border bg-gray-50"
+                           readonly
+                           title="Auto-assigned based on category">
+                </div>
+
+                {# AI Insights #}
+                {% if data.detected_language or data.color_palette or data.cover_pattern %}
+                <div class="mt-2 pt-4 border-t border-gray-100">
+                    <p class="text-xs font-semibold text-gray-400 uppercase tracking-widest mb-3">
+                        🤖 AI Recognition Insights
+                    </p>
+                    <div class="grid grid-cols-1 gap-3">
+
+                        {% if data.detected_language %}
+                        <div class="flex items-start gap-3 p-3 bg-blue-50 rounded-lg">
+                            <i class="fa-solid fa-language text-blue-500 mt-0.5"></i>
+                            <div>
+                                <p class="text-xs font-semibold text-blue-700">Detected Language</p>
+                                <p class="text-sm text-blue-900">{{ data.detected_language }}</p>
+                            </div>
+                        </div>
+                        {% endif %}
+
+                        {% if data.color_palette %}
+                        <div class="flex items-start gap-3 p-3 bg-purple-50 rounded-lg">
+                            <i class="fa-solid fa-palette text-purple-500 mt-0.5"></i>
+                            <div>
+                                <p class="text-xs font-semibold text-purple-700">Cover Color Palette (K-Means)</p>
+                                <p class="text-sm text-purple-900">{{ data.color_palette }}</p>
+                            </div>
+                        </div>
+                        {% endif %}
+
+                        {% if data.cover_pattern %}
+                        <div class="flex items-start gap-3 p-3 bg-amber-50 rounded-lg">
+                            <i class="fa-solid fa-layer-group text-amber-500 mt-0.5"></i>
+                            <div>
+                                <p class="text-xs font-semibold text-amber-700">Cover Pattern Analysis</p>
+                                <p class="text-sm text-amber-900">{{ data.cover_pattern }}</p>
+                            </div>
+                        </div>
+                        {% endif %}
+
+                    </div>
+                </div>
+                {% endif %}
+
+                {# Action buttons #}
+                <div class="pt-4 mt-2 border-t border-gray-100 flex justify-between items-center">
+                    <a href="{% url 'upload_book' %}"
+                       class="inline-flex items-center text-sm font-bold text-red-600 hover:text-red-700 transition">
+                        <i class="fa-solid fa-rotate-left mr-1.5"></i> Scan Another Book
+                    </a>
+                    <div class="flex space-x-3">
+                        <a href="{% url 'book_list' %}"
+                           class="px-5 py-2.5 border border-gray-300 shadow-sm text-sm font-medium rounded-lg text-gray-700 bg-white hover:bg-gray-50 transition">
+                            Cancel
+                        </a>
+                        <button id="btn-save"
+                                type="submit"
+                                class="px-5 py-2.5 bg-indigo-600 text-white font-medium rounded-lg shadow hover:bg-indigo-700 transition transform hover:-translate-y-1">
+                            <i class="fa-solid fa-check mr-1"></i> Save Book
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+{# Banner auto-dismiss for success state #}
+{% if ocr_ui.ocr_level == 'success' %}
+<script>
+    setTimeout(function () {
+        var b = document.getElementById('ocr-status-banner');
+        if (b) b.style.transition = 'opacity 0.5s';
+        if (b) b.style.opacity = '0';
+        setTimeout(function () { if (b) b.remove(); }, 500);
+    }, 4000);
+</script>
+{% endif %}
+
+{% endblock %}

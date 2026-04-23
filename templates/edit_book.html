@@ -1,0 +1,127 @@
+{% extends 'base.html' %}
+
+{% block title %}Edit Book - AI Books Scanner{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto py-8 animate-fade-in">
+
+    {# ── Main Card ─────────────────────────────────────────────────────────── #}
+    <div class="bg-white rounded-2xl shadow-xl glassmorphism overflow-hidden flex flex-col md:flex-row">
+
+        {# ── Image Preview ─────────────────────────────────────────────────── #}
+        <div class="w-full md:w-5/12 bg-gray-50 p-6 flex flex-col justify-center items-center border-b md:border-b-0 md:border-r border-gray-200">
+            <h3 class="text-lg font-bold text-gray-700 mb-4 text-center">Book Cover</h3>
+            <div class="relative w-full aspect-[3/4] rounded-lg shadow-inner overflow-hidden border border-gray-300 bg-gray-200">
+                {% if book.image %}
+                    <img src="{{ book.image.url }}"
+                         class="object-cover w-full h-full"
+                         alt="Book Cover">
+                {% else %}
+                    <div class="flex flex-col items-center justify-center h-full text-gray-400">
+                        <i class="fa-solid fa-book text-5xl mb-2"></i>
+                        <span>No Image</span>
+                    </div>
+                {% endif %}
+            </div>
+
+            <div class="mt-4 w-full p-3 bg-indigo-50 border border-indigo-100 rounded-lg text-center">
+                <p class="text-xs text-indigo-700">
+                   <i class="fa-solid fa-info-circle mr-1"></i> You are editing an existing entry in your library.
+                </p>
+            </div>
+        </div>
+
+        {# ── Form ──────────────────────────────────────────────────────────── #}
+        <div class="w-full md:w-7/12 p-8">
+            <div class="mb-6 flex items-center">
+                <div class="w-10 h-10 rounded-full bg-indigo-100 flex items-center justify-center mr-3">
+                    <i class="fa-solid fa-pen-to-square text-indigo-600"></i>
+                </div>
+                <div>
+                    <h2 class="text-2xl font-bold text-gray-900">Edit Book Details</h2>
+                    <p class="text-sm text-gray-500">Update the fields below and save to keep your library organized.</p>
+                </div>
+            </div>
+
+            <form method="post" action="{% url 'edit_book' book.id %}" class="space-y-5">
+                {% csrf_token %}
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">
+                        Book Title <span class="text-red-500">*</span>
+                    </label>
+                    <input id="field-title"
+                           type="text"
+                           name="title"
+                           value="{{ data.title }}"
+                           required
+                           placeholder="Enter book title"
+                           class="w-full mt-1 border-gray-300 rounded-lg shadow-sm focus:border-indigo-500 focus:ring-indigo-500 p-2 border">
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Author Name</label>
+                    <input id="field-author"
+                           type="text"
+                           name="author"
+                           value="{{ data.author }}"
+                           placeholder="Enter author name"
+                           class="w-full mt-1 border-gray-300 rounded-lg shadow-sm focus:border-indigo-500 focus:ring-indigo-500 p-2 border">
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Price</label>
+                        <div class="relative">
+                            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                <span class="text-gray-500 sm:text-sm"><i class="fa-solid fa-tag"></i></span>
+                            </div>
+                            <input id="field-price"
+                                   type="text"
+                                   name="price"
+                                   value="{{ data.price }}"
+                                   class="w-full pl-8 mt-1 border-gray-300 rounded-lg shadow-sm focus:border-indigo-500 focus:ring-indigo-500 p-2 border"
+                                   placeholder="e.g. ₹500">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Category</label>
+                        <input id="field-category"
+                               type="text"
+                               name="category"
+                               value="{{ data.category }}"
+                               class="w-full mt-1 border-gray-300 rounded-lg shadow-sm focus:border-indigo-500 focus:ring-indigo-500 p-2 border">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Domain Classification</label>
+                    <input id="field-domain"
+                           type="text"
+                           name="domain"
+                           value="{{ data.domain }}"
+                           class="w-full mt-1 border-gray-300 rounded-lg shadow-sm focus:border-indigo-500 focus:ring-indigo-500 p-2 border bg-gray-50"
+                           placeholder="Auto-assigned if left blank"
+                           title="Domain or area of knowledge">
+                </div>
+
+                {# Action buttons #}
+                <div class="pt-4 mt-2 border-t border-gray-100 flex justify-end items-center">
+                    <div class="flex space-x-3">
+                        <a href="{% url 'book_list' %}"
+                           class="px-5 py-2.5 border border-gray-300 shadow-sm text-sm font-medium rounded-lg text-gray-700 bg-white hover:bg-gray-50 transition">
+                            Cancel
+                        </a>
+                        <button id="btn-save"
+                                type="submit"
+                                class="px-5 py-2.5 bg-indigo-600 text-white font-bold rounded-lg shadow hover:bg-indigo-700 transition transform hover:-translate-y-1">
+                            <i class="fa-solid fa-save mr-1.5"></i> Update Details
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+{% endblock %}

@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}AI Book Scanner{% endblock %}</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <script src="https://unpkg.com/quagga@0.12.1/dist/quagga.min.js"></script>
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #f3f4f6; }
+        .glassmorphism {
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+        }
+        .animate-fade-in { animation: fadeIn 0.5s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased text-gray-800">
+
+    <!-- Navigation -->
+    <nav class="bg-indigo-600 shadow-lg text-white">
+        <div class="max-w-7xl mx-auto px-4">
+            <div class="flex justify-between h-16">
+                <div class="flex space-x-7">
+                    <a href="{% url 'index' %}" class="flex items-center space-x-2 py-4 px-2">
+                        <i class="fa-solid fa-book-open text-2xl text-yellow-300"></i>
+                        <span class="font-bold text-xl drop-shadow-md">AI Books Scanner</span>
+                    </a>
+                </div>
+                <div class="flex items-center space-x-3">
+                    {% if user.is_authenticated %}
+                        <a href="{% url 'book_list' %}" class="py-2 px-3 text-indigo-100 font-semibold hover:text-white transition duration-300">Dashboard</a>
+                        <a href="{% url 'upload_book' %}" class="py-2 px-3 bg-yellow-400 text-indigo-900 rounded-lg font-bold shadow-md hover:bg-yellow-300 transform hover:scale-105 transition duration-300">Add Book</a>
+                        <form method="post" action="{% url 'logout' %}" class="inline">
+                            {% csrf_token %}
+                            <button type="submit" class="py-2 px-3 bg-indigo-700 rounded-lg hover:bg-indigo-800 transition duration-300"><i class="fa-solid fa-sign-out-alt"></i> Logout</button>
+                        </form>
+                    {% else %}
+                        <a href="{% url 'login' %}" class="py-2 px-3 font-medium hover:text-gray-300 transition duration-300">Login</a>
+                        <a href="{% url 'register' %}" class="py-2 px-3 bg-indigo-500 rounded-lg font-medium hover:bg-indigo-400 transition duration-300">Register</a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Messages -->
+    <div class="max-w-7xl mx-auto w-full px-4 mt-4">
+        {% if messages %}
+            {% for message in messages %}
+                <div class="p-4 mb-4 text-sm rounded-lg glassmorphism shadow-sm animate-fade-in
+                    {% if message.tags == 'error' %}bg-red-100 text-red-800 border-red-200
+                    {% elif message.tags == 'success' %}bg-green-100 text-green-800 border-green-200
+                    {% else %}bg-blue-100 text-blue-800 border-blue-200{% endif %}" role="alert">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endif %}
+    </div>
+
+    <!-- Main Content -->
+    <main class="flex-grow max-w-7xl mx-auto w-full px-4 py-8">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-gray-800 text-gray-300 text-center py-6 mt-auto">
+        <p>&copy; 2026 AI Book Scanner & Seller. Built with Django & Tailwind.</p>
+    </footer>
+
+</body>
+</html>

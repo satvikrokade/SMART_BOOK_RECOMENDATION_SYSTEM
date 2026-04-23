@@ -1,0 +1,302 @@
+{% extends 'base.html' %}
+
+{% block title %}Add Book - AI Books Scanner{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto pt-6 animate-fade-in">
+    <div class="text-center mb-10">
+        <h1 class="text-4xl font-extrabold text-gray-900 mb-3"><i class="fa-solid fa-camera-viewfinder text-indigo-500 mr-2"></i> Scan New Book</h1>
+        <p class="text-lg text-gray-600">Choose a method down below to automatically extract book details seamlessly.</p>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div id="loadingOverlay" class="fixed inset-0 bg-gray-900 bg-opacity-80 z-50 hidden flex flex-col items-center justify-center backdrop-blur-sm">
+        <div class="relative">
+            <div class="w-20 h-20 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin"></div>
+            <div class="absolute inset-0 flex items-center justify-center">
+                <i class="fa-solid fa-brain text-indigo-400 animate-pulse"></i>
+            </div>
+        </div>
+        <p id="loadingTitle" class="text-white mt-6 font-bold text-2xl tracking-wider">AI is Initializing...</p>
+        <div class="flex items-center gap-2 mt-2">
+            <div class="flex space-x-1">
+                <div class="w-2 h-2 bg-indigo-400 rounded-full animate-bounce" style="animation-delay: 0.1s"></div>
+                <div class="w-2 h-2 bg-indigo-400 rounded-full animate-bounce" style="animation-delay: 0.2s"></div>
+                <div class="w-2 h-2 bg-indigo-400 rounded-full animate-bounce" style="animation-delay: 0.3s"></div>
+            </div>
+            <p id="loadingSubtitle" class="text-indigo-200 text-lg">Preparing scanning engines</p>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        
+        <!-- Method 1: File Upload -->
+        <div class="bg-white rounded-2xl shadow-lg p-6 flex flex-col items-center text-center glassmorphism hover:shadow-xl transition transform hover:-translate-y-1">
+            <div class="w-16 h-16 bg-blue-100 rounded-full flex justify-center items-center mb-4">
+                <i class="fa-solid fa-image text-2xl text-blue-600"></i>
+            </div>
+            <h3 class="text-xl font-bold mb-2">Upload File</h3>
+            <p class="text-sm text-gray-500 mb-6 flex-grow">Upload a high-quality image of the book cover from your device.</p>
+            
+            <form id="uploadForm" action="{% url 'process_image' %}" method="post" enctype="multipart/form-data" class="w-full">
+                {% csrf_token %}
+                <label for="imageUpload" class="w-full inline-block cursor-pointer bg-blue-600 text-white font-medium py-2 px-4 rounded-lg hover:bg-blue-700 transition">
+                    Browse File
+                </label>
+                <input type="file" id="imageUpload" name="image" accept="image/*" class="hidden" onchange="showLoading('uploadForm')">
+            </form>
+        </div>
+
+        <!-- Method 2: Camera Capture -->
+        <div class="bg-white rounded-2xl shadow-lg p-6 flex flex-col items-center text-center glassmorphism hover:shadow-xl transition transform hover:-translate-y-1">
+            <div class="w-16 h-16 bg-green-100 rounded-full flex justify-center items-center mb-4">
+                <i class="fa-solid fa-camera text-2xl text-green-600"></i>
+            </div>
+            <h3 class="text-xl font-bold mb-2">Webcam Capture</h3>
+            <p class="text-sm text-gray-500 mb-6 flex-grow">Use your device's camera to take a picture of the book cover.</p>
+            
+            <button onclick="openCameraModal()" class="w-full bg-green-600 text-white font-medium py-2 px-4 rounded-lg hover:bg-green-700 transition">
+                Open Camera
+            </button>
+        </div>
+
+        <!-- Method 3: Barcode Scan -->
+        <div class="bg-white rounded-2xl shadow-lg p-6 flex flex-col items-center text-center glassmorphism hover:shadow-xl transition transform hover:-translate-y-1">
+            <div class="w-16 h-16 bg-yellow-100 rounded-full flex justify-center items-center mb-4">
+                <i class="fa-solid fa-barcode text-2xl text-yellow-600"></i>
+            </div>
+            <h3 class="text-xl font-bold mb-2">Scan Barcode</h3>
+            <p class="text-sm text-gray-500 mb-6 flex-grow">Scan the ISBN barcode on the back of the book for 100% accuracy.</p>
+            
+            <button onclick="openBarcodeModal()" class="w-full bg-yellow-500 text-white font-medium py-2 px-4 rounded-lg hover:bg-yellow-600 transition shadow">
+                Start Scanner
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Hidden form for capturing camera/barcode -->
+<form id="hiddenForm" action="{% url 'process_image' %}" method="post" class="hidden">
+    {% csrf_token %}
+    <input type="hidden" name="camera_data" id="cameraDataField">
+    <input type="hidden" name="isbn" id="isbnField">
+</form>
+
+<!-- Camera Modal -->
+<div id="cameraModal" class="fixed inset-0 bg-black bg-opacity-90 z-40 hidden flex flex-col items-center justify-center p-4">
+    <div class="bg-white rounded-xl overflow-hidden w-full max-w-lg shadow-2xl relative">
+        <div class="p-4 bg-gray-800 text-white flex justify-between items-center">
+            <h3 class="font-bold">Align Book Cover & Capture</h3>
+            <button onclick="closeCameraModal()" class="text-gray-300 hover:text-white"><i class="fa-solid fa-times text-xl"></i></button>
+        </div>
+        <div class="relative bg-black w-full" style="padding-top: 75%;">
+            <video id="videoFeed" autoplay playsinline class="absolute top-0 left-0 w-full h-full object-cover"></video>
+            <!-- Alignment box UI -->
+            <div class="absolute inset-0 border-4 border-white opacity-40 m-8 rounded pointer-events-none"></div>
+            <!-- Capture button overlay — always visible on top of the video -->
+            <div class="absolute bottom-4 left-0 right-0 flex flex-col items-center gap-2 z-10">
+                <button onclick="captureImage()" class="w-16 h-16 bg-white rounded-full border-4 border-green-500 flex justify-center items-center shadow-xl hover:bg-green-100 transition focus:outline-none">
+                    <div class="w-12 h-12 bg-green-500 rounded-full"></div>
+                </button>
+                <button onclick="captureImage()" class="bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-6 rounded-lg shadow-lg transition flex items-center gap-2 backdrop-blur-sm bg-opacity-90">
+                    <i class="fa-solid fa-camera"></i> Capture Photo
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+<canvas id="cameraCanvas" class="hidden"></canvas>
+
+<!-- Barcode Modal (QuaggaJS) -->
+<div id="barcodeModal" class="fixed inset-0 bg-black bg-opacity-90 z-40 hidden flex flex-col items-center justify-center p-4">
+    <div class="bg-white rounded-xl overflow-hidden w-full max-w-lg shadow-2xl relative">
+        <div class="p-4 bg-gray-800 text-white flex justify-between items-center">
+            <h3 class="font-bold">Scan ISBN Barcode</h3>
+            <button onclick="closeBarcodeModal()" class="text-gray-300 hover:text-white"><i class="fa-solid fa-times text-xl"></i></button>
+        </div>
+        <div id="interactive" class="viewport relative w-full h-80 bg-black overflow-hidden flex items-center justify-center">
+            <p class="text-white z-0 absolute">Camera starting...</p>
+            <!-- UI Overlay Box -->
+            <div class="absolute inset-0 z-20 pointer-events-none flex items-center justify-center">
+                <div class="border-2 border-dashed border-yellow-400 w-64 h-32 rounded-lg opacity-60 shadow-[0_0_15px_rgba(251,191,36,0.5)]"></div>
+            </div>
+            <div class="absolute top-2 left-0 right-0 z-20 text-center">
+                <span class="bg-black bg-opacity-50 text-yellow-300 text-[10px] px-2 py-0.5 rounded-full uppercase tracking-tighter">
+                    <i class="fa-solid fa-lightbulb"></i> Avoid glares & reflections
+                </span>
+            </div>
+        </div>
+        <div class="p-4 flex flex-col items-center gap-2 bg-gray-100">
+            <p class="text-xs text-gray-500 mb-1 text-center">Hold still and align the barcode within the yellow box.</p>
+            <button onclick="captureBarcode()" class="bg-yellow-500 hover:bg-yellow-600 text-white font-bold py-2 px-6 rounded-lg shadow-lg transition flex items-center gap-2 group">
+                <i class="fa-solid fa-camera group-hover:scale-110 transition"></i> Capture Frame manually
+            </button>
+        </div>
+    </div>
+</div>
+
+<style>
+    /* Styling for Quagga JS drawing canvas */
+    #interactive.viewport > canvas, #interactive.viewport > video {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+    #interactive.viewport > canvas.drawingBuffer {
+        z-index: 10;
+        position: absolute;
+    }
+</style>
+
+<script>
+    // General Functions
+    const loadingSteps = [
+        {title: "Scanning Barcode...", subtitle: "Validating ISBN-10/13 formats"},
+        {title: "Fetching Metadata...", subtitle: "Connecting to Google Books & Open Library"},
+        {title: "Running OCR Fallback...", subtitle: "Analyzing book cover with EasyOCR"},
+        {title: "Extracting NLP Data...", subtitle: "Identifying title, author, and categories"},
+        {title: "Finalizing Details...", subtitle: "Aggregating all extracted information"}
+    ];
+
+    function showLoading(formId) {
+        document.getElementById('loadingOverlay').classList.remove('hidden');
+        const titleEl = document.getElementById('loadingTitle');
+        const subtitleEl = document.getElementById('loadingSubtitle');
+        
+        let step = 0;
+        const interval = setInterval(() => {
+            if (step < loadingSteps.length) {
+                titleEl.textContent = loadingSteps[step].title;
+                subtitleEl.textContent = loadingSteps[step].subtitle;
+                step++;
+            } else {
+                clearInterval(interval);
+            }
+        }, 1500);
+
+        if (formId) document.getElementById(formId).submit();
+    }
+
+    // --- Camera Logic ---
+    let video = document.getElementById('videoFeed');
+    let canvas = document.getElementById('cameraCanvas');
+    let stream = null;
+
+    async function openCameraModal() {
+        document.getElementById('cameraModal').classList.remove('hidden');
+        try {
+            stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+            video.srcObject = stream;
+        } catch (err) {
+            alert("Camera access denied or unavailable.");
+            closeCameraModal();
+        }
+    }
+
+    function closeCameraModal() {
+        document.getElementById('cameraModal').classList.add('hidden');
+        if (stream) {
+            stream.getTracks().forEach(track => track.stop());
+            stream = null;
+        }
+    }
+
+    function captureImage() {
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        canvas.getContext('2d').drawImage(video, 0, 0);
+        let dataURL = canvas.toDataURL('image/jpeg', 0.8);
+        
+        closeCameraModal();
+        
+        document.getElementById('cameraDataField').value = dataURL;
+        showLoading();
+        document.getElementById('hiddenForm').submit();
+    }
+
+    function captureBarcode() {
+        // Grab the live video element inside the Quagga viewport
+        const barcodeVideo = document.querySelector('#interactive video');
+        if (!barcodeVideo) {
+            alert('Camera not ready. Please wait a moment and try again.');
+            return;
+        }
+        canvas.width = barcodeVideo.videoWidth;
+        canvas.height = barcodeVideo.videoHeight;
+        canvas.getContext('2d').drawImage(barcodeVideo, 0, 0);
+        let dataURL = canvas.toDataURL('image/jpeg', 0.9);
+
+        try { Quagga.stop(); } catch(e) {}
+        closeBarcodeModal();
+
+        document.getElementById('cameraDataField').value = dataURL;
+        showLoading();
+        document.getElementById('hiddenForm').submit();
+    }
+
+    // --- QuaggaJS Barcode Scanner Logic ---
+    function openBarcodeModal() {
+        document.getElementById('barcodeModal').classList.remove('hidden');
+        Quagga.init({
+            inputStream : {
+                name : "Live",
+                type : "LiveStream",
+                target: document.querySelector('#interactive'),
+                constraints: {
+                    facingMode: "environment",
+                    width: { min: 640 },
+                    height: { min: 480 },
+                    aspectRatio: { min: 1, max: 100 }
+                },
+                singleChannel: false // true: only use green channel (can be faster but less robust)
+            },
+            locator: {
+                patchSize: "medium",
+                halfSample: false // more precise but slower
+            },
+            locate: true, // enable ROI detection
+            numWorkers: 2,
+            frequency: 10,
+            decoder : {
+                readers : [
+                    "ean_reader", 
+                    "ean_8_reader", 
+                    "upc_reader", 
+                    "upc_e_reader",
+                    "code_128_reader",
+                    "code_39_reader"
+                ] 
+            }
+        }, function(err) {
+            if (err) {
+                console.log(err);
+                alert("Camera initialization failed. Please try again.");
+                closeBarcodeModal();
+                return;
+            }
+            Quagga.start();
+        });
+
+        Quagga.onDetected(function(result) {
+            var code = result.codeResult.code;
+            if (code && code.length > 5) {
+                // Success! We found a barcode
+                Quagga.stop();
+                closeBarcodeModal();
+                
+                document.getElementById('isbnField').value = code;
+                showLoading();
+                document.getElementById('hiddenForm').submit();
+            }
+        });
+    }
+
+    function closeBarcodeModal() {
+        document.getElementById('barcodeModal').classList.add('hidden');
+        try { Quagga.stop(); } catch(e) {}
+    }
+</script>
+{% endblock %}

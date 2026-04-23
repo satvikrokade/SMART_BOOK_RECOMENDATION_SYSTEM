@@ -1,0 +1,84 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard - AI Books Scanner{% endblock %}
+
+{% block content %}
+<div class="mb-8 flex justify-between items-end animate-fade-in">
+    <div>
+        <h1 class="text-3xl font-bold text-gray-900"><i class="fa-solid fa-layer-group text-indigo-500 mr-2"></i> My Bookshelf</h1>
+        <p class="text-gray-500 mt-2">Manage all the books you have scanned and saved.</p>
+    </div>
+    <a href="{% url 'upload_book' %}" class="bg-indigo-600 text-white px-5 py-2.5 rounded-lg shadow hover:bg-indigo-700 transition transform hover:-translate-y-1">
+        <i class="fa-solid fa-plus mr-1"></i> Add New Book
+    </a>
+</div>
+
+{% if books %}
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+    {% for book in books %}
+    <div class="bg-white rounded-xl shadow-md overflow-hidden glassmorphism transform transition duration-300 hover:scale-[1.02] hover:shadow-xl animate-fade-in" data-delay="{{ forloop.counter0|add:1 }}00">
+        <div class="relative h-48 bg-gray-200 overflow-hidden group">
+            {% if book.image %}
+            <img src="{{ book.image.url }}" alt="{{ book.title }}" class="w-full h-full object-cover group-hover:scale-110 transition duration-500">
+            {% else %}
+            <div class="w-full h-full flex items-center justify-center bg-gradient-to-br from-indigo-100 to-purple-100">
+                <i class="fa-solid fa-book text-6xl text-indigo-300"></i>
+            </div>
+            {% endif %}
+            <div class="absolute top-2 right-2 bg-yellow-400 text-xs font-bold px-2 py-1 rounded shadow-sm">
+                {{ book.category|default:"General" }}
+            </div>
+            {# Delete button — appears on hover #}
+            <div class="absolute inset-0 bg-black/0 group-hover:bg-black/30 transition duration-300 flex items-start justify-end p-2 gap-2">
+                {# Edit button #}
+                <a href="{% url 'edit_book' book.id %}"
+                   title="Edit this book"
+                   class="opacity-0 group-hover:opacity-100 w-8 h-8 rounded-full bg-indigo-500 hover:bg-indigo-600 text-white flex items-center justify-center shadow-lg transition transform hover:scale-110 active:scale-95 duration-200">
+                    <i class="fa-solid fa-pen text-xs"></i>
+                </a>
+
+                {# Delete button #}
+                <form method="post" action="{% url 'delete_book' book.id %}" class="opacity-0 group-hover:opacity-100 transition duration-200"
+                      onsubmit="return confirm('Delete \'{{ book.title|escapejs }}\' permanently? This cannot be undone.')">
+                    {% csrf_token %}
+                    <button type="submit"
+                            title="Delete this book"
+                            class="w-8 h-8 rounded-full bg-red-500 hover:bg-red-600 text-white flex items-center justify-center shadow-lg transition transform hover:scale-110 active:scale-95">
+                        <i class="fa-solid fa-trash text-xs"></i>
+                    </button>
+                </form>
+            </div>
+        </div>
+        <div class="p-5">
+            <h3 class="text-xl font-bold text-gray-900 truncate" title="{{ book.title }}">{{ book.title|default:"Unknown Title" }}</h3>
+            <p class="text-sm text-gray-500 font-medium mt-1"><i class="fa-solid fa-user-pen mr-1"></i> {{ book.author|default:"Unknown Author" }}</p>
+
+            <div class="mt-4 flex justify-between items-center border-t border-gray-100 pt-4">
+                <div class="text-indigo-600 font-bold">
+                    <i class="fa-solid fa-tag"></i> {{ book.price|default:"₹ N/A" }}
+                </div>
+                <div class="text-xs bg-gray-100 text-gray-600 px-2 py-1 rounded">
+                    {{ book.domain|default:"Other" }}
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="text-center py-20 bg-white rounded-xl shadow-sm glassmorphism animate-fade-in">
+    <div class="inline-flex items-center justify-center w-24 h-24 rounded-full bg-indigo-50 mb-4">
+        <i class="fa-solid fa-books text-5xl text-indigo-300"></i>
+    </div>
+    <h3 class="text-2xl font-bold text-gray-800">Your bookshelf is empty</h3>
+    <p class="text-gray-500 mt-2 mb-6">Start scanning books to build your digital library.</p>
+    <a href="{% url 'upload_book' %}" class="bg-indigo-600 text-white px-6 py-3 rounded-lg shadow-md hover:bg-indigo-700 transition font-medium">Scan First Book</a>
+</div>
+{% endif %}
+
+<script>
+  document.querySelectorAll('[data-delay]').forEach(function(el) {
+    el.style.animationDelay = el.dataset.delay + 'ms';
+  });
+</script>
+{% endblock %}

@@ -1,0 +1,15 @@
+{
+    "venvPath": "d:\\AI book seller",
+    "venv": "venv",
+    "pythonVersion": "3.10",
+    "include": ["."],
+    "extraPaths": [
+        "d:\\AI book seller\\venv\\Lib\\site-packages"
+    ],
+    "useLibraryCodeForTypes": true,
+    "reportMissingImports": "none",
+    "reportMissingModuleSource": "none",
+    "reportUnknownVariableType": "none",
+    "reportUnknownMemberType": "none",
+    "reportAttributeAccessIssue": "none"
+}
