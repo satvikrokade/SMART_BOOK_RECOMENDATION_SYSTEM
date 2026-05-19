@@ -182,9 +182,9 @@ def sync_views_from_csv():
                     (int(row['views']), str(row['book_name']).strip())
                 )
             conn.commit()
-        print(f"  → Updated view counts for {len(agg)} titles.")
+        print(f"  -> Updated view counts for {len(agg)} titles.")
     except Exception as e:
-        print(f"  ⚠ Views sync error: {e}")
+        print(f"  [Warning] Views sync error: {e}")
 
 sync_views_from_csv()
 
@@ -233,7 +233,7 @@ def load_existing_vectors():
 
     if vectors_to_add:
         faiss_index.add(np.array(vectors_to_add))
-    print(f"FAISS Index Ready — {faiss_index.ntotal} vectors loaded.")
+    print(f"FAISS Index Ready - {faiss_index.ntotal} vectors loaded.")
 
 load_existing_vectors()
 
@@ -322,7 +322,7 @@ def build_popularity_cache(top_n: int = 10):
 
     global popularity_cache
     popularity_cache = dict(by_cat)
-    print(f"  → Cached top-{top_n} books for {len(popularity_cache)} categories.")
+    print(f"  -> Cached top-{top_n} books for {len(popularity_cache)} categories.")
 
 build_popularity_cache()
 
@@ -895,69 +895,69 @@ async def get_service_meta():
     )
 
 
-    @app.post("/api/v1/recommend-from-user-id", response_model=UserIdRecommendResponse)
-    async def recommend_from_user_id(req: UserIdRecommendRequest):
-      """
-      Laravel -> Python endpoint where Laravel sends only user_id.
-      Returns personalized recommendations if profile exists, else popularity fallback.
-      """
-      user_id = str(req.user_id).strip()
-      top_n = int(req.top_n)
+@app.post("/api/v1/recommend-from-user-id", response_model=UserIdRecommendResponse)
+async def recommend_from_user_id(req: UserIdRecommendRequest):
+    """
+    Laravel -> Python endpoint where Laravel sends only user_id.
+    Returns personalized recommendations if profile exists, else popularity fallback.
+    """
+    user_id = str(req.user_id).strip()
+    top_n = int(req.top_n)
 
-      if not user_id:
+    if not user_id:
         raise HTTPException(status_code=422, detail="`user_id` is required.")
 
-      profile = get_user_profile(user_id)
+    profile = get_user_profile(user_id)
 
-      if profile and profile.get("vector") is not None:
+    if profile and profile.get("vector") is not None:
         query_vec = normalize_vector(profile["vector"])
         recs = _accurate_recommend(
-          query_vec=query_vec,
-          exclude_title=profile.get("last_book") or "",
-          required_category=None,
-          required_genre=None,
-          top_n=top_n,
-          faiss_k=1500,
+            query_vec=query_vec,
+            exclude_title=profile.get("last_book") or "",
+            required_category=None,
+            required_genre=None,
+            top_n=top_n,
+            faiss_k=1500,
         )
         return UserIdRecommendResponse(
-          user_id=user_id,
-          personalized=True,
-          reason="personalized_from_user_profile",
-          recommendations=recs,
+            user_id=user_id,
+            personalized=True,
+            reason="personalized_from_user_profile",
+            recommendations=recs,
         )
 
-      conn = sqlite3.connect(DB_FILE)
-      c = conn.cursor()
-      c.execute(
+    conn = sqlite3.connect(DB_FILE)
+    c = conn.cursor()
+    c.execute(
         "SELECT title, category, genre, tags, views FROM books ORDER BY views DESC LIMIT ?",
         (top_n,),
-      )
-      rows = c.fetchall()
-      conn.close()
+    )
+    rows = c.fetchall()
+    conn.close()
 
-      fallback = []
-      for title, category, genre, tags, views in rows:
+    fallback = []
+    for title, category, genre, tags, views in rows:
         v = int(views or 1)
         pop = math.log1p(v) / math.log1p(MAX_VIEWS)
         fallback.append(
-          LaravelBook(
-            title=title,
-            category=category or "General",
-            genre=genre or category or "General",
-            tags=tags or genre or category or "General",
-            similarity_score=0.0,
-            popularity_score=round(float(pop), 4),
-            final_score=round(float(pop), 4),
-            views=v,
-          )
+            LaravelBook(
+                title=title,
+                category=category or "General",
+                genre=genre or category or "General",
+                tags=tags or genre or category or "General",
+                similarity_score=0.0,
+                popularity_score=round(float(pop), 4),
+                final_score=round(float(pop), 4),
+                views=v,
+            )
         )
 
-      return UserIdRecommendResponse(
+    return UserIdRecommendResponse(
         user_id=user_id,
         personalized=False,
         reason="cold_start_popularity_fallback",
         recommendations=fallback,
-      )
+    )
 
 
 # =============================================================================
