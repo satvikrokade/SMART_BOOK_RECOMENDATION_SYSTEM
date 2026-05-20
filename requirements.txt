@@ -8,9 +8,8 @@ sentence-transformers
 pydantic
 torch
 
-#python realtime_book_api.py
-=======
 Django==5.0.3
+django-stubs==6.0.4
 gunicorn==21.2.0
 whitenoise==6.6.0
 easyocr==1.7.1
