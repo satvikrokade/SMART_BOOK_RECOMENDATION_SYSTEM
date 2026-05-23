@@ -7,7 +7,7 @@ import re
 import cv2
 import numpy as np
 import uvicorn
-from typing import List, Optional
+from typing import List, Optional, Any
 from fastapi import FastAPI, Request, UploadFile, File, Form, Query, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -51,7 +51,7 @@ ALLOWED_EXTENSIONS = {"jpg", "jpeg", "png", "webp"}
 # =============================================================================
 # EasyOCR Reader is stored globally to prevent reloading models on every request.
 # The reader is initialized during the startup event.
-ocr_reader: Optional["easyocr.Reader"] = None
+ocr_reader: Optional[Any] = None
 
 # =============================================================================
 # FASTAPI APPLICATION SETUP
@@ -87,7 +87,9 @@ async def verify_api_key(request: Request, call_next):
     if request.url.path.startswith("/api/v1") and request.method != "OPTIONS":
         provided_key = request.headers.get(API_KEY_HEADER, "").strip()
         if not provided_key or provided_key != OCR_API_KEY:
-            logger.warning(f"Unauthorized access attempt block from IP: {request.client.host}")
+            # request.client may be None in some ASGI servers; guard access
+            client_host = getattr(request.client, "host", "unknown") if request.client else "unknown"
+            logger.warning(f"Unauthorized access attempt block from IP: {client_host}")
             return JSONResponse(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 content={
@@ -228,10 +230,11 @@ def detect_languages_from_text(text: str) -> List[str]:
 # PYDANTIC SCHEMAS
 # =============================================================================
 class HealthzResponse(BaseModel):
-    status: str = Field(default="ok", example="ok")
+    status: str = "ok"
+
 
 class RootResponse(BaseModel):
-    message: str = Field(default="Multilingual OCR API Running", example="Multilingual OCR API Running")
+    message: str = "Multilingual OCR API Running"
 
 class OCRTextResponse(BaseModel):
     success: bool = Field(..., description="Flags successful API extraction execution")
@@ -297,7 +300,8 @@ async def extract_text(
         )
 
     # 1. Secure Upload & Extension Validations
-    filename = file.filename
+    # Ensure filename is a non-empty string; fall back to a generated name when missing
+    filename = str(file.filename) if file.filename else f"uploaded_{uuid.uuid4().hex[:8]}.png"
     ext = os.path.splitext(filename)[1].lower().lstrip(".")
     if ext not in ALLOWED_EXTENSIONS:
         raise HTTPException(
@@ -320,7 +324,10 @@ async def extract_text(
         # 2. File size validation (Read in chunks to avoid blowing up memory)
         content_size = 0
         with open(temp_original_path, "wb") as buffer:
-            while chunk := await file.read(8192):
+            while True:
+                chunk = await file.read(8192)
+                if not chunk:
+                    break
                 content_size += len(chunk)
                 if content_size > MAX_FILE_SIZE:
                     raise HTTPException(
