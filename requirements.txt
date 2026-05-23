@@ -23,4 +23,5 @@ torchvision
 torch
 opencv-python-headless
 pytesseract
+python-multipart
 
